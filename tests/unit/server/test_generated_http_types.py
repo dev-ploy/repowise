@@ -60,6 +60,23 @@ def test_the_release_version_is_not_baked_into_the_contract(generator) -> None:
     assert generator.render(schema) == baseline
 
 
+def test_dataclass_docstrings_do_not_cause_drift(generator) -> None:
+    """Pydantic 2.13+ emits dataclass docstrings as descriptions; 2.8-2.12 do not."""
+    from copy import deepcopy
+    from repowise.server.app import create_app
+
+    schema = create_app().openapi()
+    baseline = generator.render(schema)
+
+    mutated = deepcopy(schema)
+    schemas = mutated.get("components", {}).get("schemas", {})
+    for name in ("ActionCommand", "QueueCounts"):
+        if name in schemas:
+            schemas[name]["description"] = "Injected dataclass docstring."
+
+    assert generator.render(mutated) == baseline
+
+
 @pytest.mark.parametrize(
     ("schema", "expected"),
     [

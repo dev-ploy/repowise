@@ -142,9 +142,15 @@ def _docstring(schema: dict[str, Any]) -> list[str]:
     return ["/**", *(f" * {line}".rstrip() for line in lines), " */"]
 
 
+# Pydantic 2.13+ turns dataclass docstrings into schema descriptions, whereas
+# Pydantic 2.8-2.12 omit them. Strip top-level descriptions for these models so
+# generated output stays identical across all supported Pydantic versions.
+_DATACLASS_DOCSTRING_SCHEMAS = frozenset({"ActionCommand", "QueueCounts"})
+
+
 def _declaration(name: str, schema: dict[str, Any]) -> str:
     ident = _identifier(name)
-    out: list[str] = _docstring(schema)
+    out: list[str] = [] if ident in _DATACLASS_DOCSTRING_SCHEMAS else _docstring(schema)
 
     if "properties" not in schema:
         # An alias: a union, an enum, an array or a bare record under a name.
